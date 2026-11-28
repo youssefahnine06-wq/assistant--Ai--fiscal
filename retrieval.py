@@ -150,7 +150,7 @@ class DocumentRetriever:
             bm25_score_map[idx] = float(bm25_scores[idx])
 
         # ======================================
-        # 4. CLASSEMENT FINAL
+        # 4. RECLASSEMENT AVEC CROSS-ENCODER
         # ======================================
 
         ranked_indices = sorted(
@@ -159,20 +159,31 @@ class DocumentRetriever:
             reverse=True
         )
 
-        results = []
+        candidates = []
 
-        for idx in ranked_indices[:self.top_k]:
-
+        for idx in ranked_indices:
             document = self.documents[idx].copy()
-
             document["faiss_score"] = faiss_score_map.get(idx)
             document["bm25_score"] = bm25_score_map.get(idx)
             document["hybrid_score"] = float(rrf_scores[idx])
+            candidates.append(document)
 
-            # Conservation du champ score pour compatibilite
-            document["score"] = float(rrf_scores[idx])
+        pairs = [
+            (question, document.get("content", ""))
+            for document in candidates
+        ]
 
-            results.append(document)
+        rerank_scores = self.reranker.predict(pairs)
+
+        for document, rerank_score in zip(candidates, rerank_scores):
+            document["rerank_score"] = float(rerank_score)
+            document["score"] = float(rerank_score)
+
+        results = sorted(
+            candidates,
+            key=lambda document: document["rerank_score"],
+            reverse=True
+        )[:self.top_k]
 
         return results
 
