@@ -1,6 +1,15 @@
 import streamlit as st
 import uuid
 from rag_pipeline import RAGPipeline
+from conversation_store import (
+    initialize_database,
+    load_conversations,
+    save_conversation,
+    delete_conversation,
+    rename_conversation
+)
+
+initialize_database()
 
 st.set_page_config(
     page_title="Assistant IA Fiscal Marocain",
@@ -158,18 +167,25 @@ def get_rag():
 # ==========================================
 
 if "conversations" not in st.session_state:
-    first_id = str(uuid.uuid4())
+    st.session_state.conversations = load_conversations()
 
-    st.session_state.conversations = {
-        first_id: {
-            "title": "Nouvelle conversation",
-            "messages": []
+    if not st.session_state.conversations:
+        first_id = str(uuid.uuid4())
+        st.session_state.conversations = {
+            first_id: {
+                "title": "Nouvelle conversation",
+                "messages": []
+            }
         }
-    }
+        save_conversation(
+            first_id,
+            "Nouvelle conversation",
+            []
+        )
 
-    st.session_state.active_conversation = first_id
-
-
+    st.session_state.active_conversation = next(
+        iter(st.session_state.conversations)
+    )
 # ==========================================
 # BARRE LATERALE
 # ==========================================
