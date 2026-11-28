@@ -206,6 +206,12 @@ with st.sidebar:
             "messages": []
         }
 
+        save_conversation(
+            new_id,
+            "Nouvelle conversation",
+            []
+        )
+
         st.session_state.active_conversation = new_id
         st.rerun()
 
@@ -216,13 +222,58 @@ with st.sidebar:
     for conv_id, conv in reversed(
         list(st.session_state.conversations.items())
     ):
-        if st.button(
-            conv["title"],
-            key=conv_id,
-            use_container_width=True
-        ):
-            st.session_state.active_conversation = conv_id
-            st.rerun()
+        col1, col2, col3 = st.columns([5, 1, 1])
+
+        with col1:
+            if st.button(
+                conv["title"],
+                key=f"open_{conv_id}",
+                use_container_width=True
+            ):
+                st.session_state.active_conversation = conv_id
+                st.rerun()
+
+        with col2:
+            if st.button("✎", key=f"rename_{conv_id}"):
+                st.session_state[f"editing_{conv_id}"] = True
+
+        with col3:
+            if st.button("×", key=f"delete_{conv_id}"):
+                delete_conversation(conv_id)
+                del st.session_state.conversations[conv_id]
+
+                if st.session_state.conversations:
+                    st.session_state.active_conversation = next(
+                        iter(st.session_state.conversations)
+                    )
+                else:
+                    new_id = str(uuid.uuid4())
+                    st.session_state.conversations[new_id] = {
+                        "title": "Nouvelle conversation",
+                        "messages": []
+                    }
+                    save_conversation(
+                        new_id,
+                        "Nouvelle conversation",
+                        []
+                    )
+                    st.session_state.active_conversation = new_id
+
+                st.rerun()
+
+        if st.session_state.get(f"editing_{conv_id}", False):
+            new_title = st.text_input(
+                "Nouveau titre",
+                value=conv["title"],
+                key=f"title_input_{conv_id}"
+            )
+
+            if st.button("Enregistrer", key=f"save_title_{conv_id}"):
+                if new_title.strip():
+                    conv["title"] = new_title.strip()
+                    rename_conversation(conv_id, new_title.strip())
+                st.session_state[f"editing_{conv_id}"] = False
+                st.rerun()
 
 
 # ==========================================
@@ -280,6 +331,12 @@ if question:
             "..." if len(question) > 35 else ""
         )
 
+    save_conversation(
+        active_id,
+        conversation["title"],
+        conversation["messages"]
+    )
+
     with st.chat_message("user"):
         st.markdown(question)
 
@@ -300,4 +357,10 @@ if question:
         "role": "assistant",
         "content": answer
     })
+
+    save_conversation(
+        active_id,
+        conversation["title"],
+        conversation["messages"]
+    )
 
