@@ -118,6 +118,28 @@ hr {
     color: #45627F !important;
 }
 
+
+/* Correction des tableaux dans les réponses de l'assistant */
+[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+}
+
+[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] table {
+    width: 100%;
+    max-width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] th,
+[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] td {
+    color: #12345A !important;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
